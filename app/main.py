@@ -7,6 +7,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from .chats import ChatDirectory
 from .config import Config
 from .database import Database
 from .forwarder import build_client
@@ -44,7 +45,7 @@ async def run() -> None:
     )
 
     web_app = FastAPI(
-        title="Telegram Forwarder",
+        title="HRForward",
     )
 
     web_app.add_middleware(
@@ -67,6 +68,14 @@ async def run() -> None:
         create_router(
             config,
             database,
+            ChatDirectory(telegram_app),
+            {
+                "name": " ".join(
+                    part for part in (me.first_name, me.last_name) if part
+                ),
+                "username": me.username,
+                "id": me.id,
+            },
         )
     )
 

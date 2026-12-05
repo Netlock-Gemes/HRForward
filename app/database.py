@@ -2,7 +2,9 @@ from datetime import datetime, timezone
 from typing import Any
 
 from bson import ObjectId
+from bson.errors import InvalidId
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo import DESCENDING
 
 
 # Defaults for routes created before caption settings existed.
@@ -46,6 +48,7 @@ class Database:
         self.client = AsyncIOMotorClient(uri)
         self.db = self.client[database_name]
         self.routes = self.db["routes"]
+        self.activity = self.db["activity"]
 
     async def connect(self) -> None:
         await self.client.admin.command("ping")
@@ -84,6 +87,18 @@ class Database:
             unique=True,
         )
 
+        # Recent forwarding events for the dashboard's activity feed.
+        # Capped, so it never grows past a fixed size.
+        collections = await self.db.list_collection_names()
+
+        if "activity" not in collections:
+            await self.db.create_collection(
+                "activity",
+                capped=True,
+                size=2 * 1024 * 1024,
+                max=2000,
+            )
+
     async def close(self) -> None:
         self.client.close()
 
@@ -105,26 +120,105 @@ class Database:
 
         return routes
 
-    async def get_route_for_source(
+    async def get_route(self, route_id: str) -> dict[str, Any] | None:
+        try:
+            oid = ObjectId(route_id)
+        except InvalidId:
+            return None
+
+        route = await self.routes.find_one({"_id": oid})
+
+        if route is None:
+            return None
+
+        route["_id"] = str(route["_id"])
+        route.setdefault("delay_seconds", 0)
+
+        for key, value in CAPTION_DEFAULTS.items():
+            route.setdefault(key, value)
+
+        return route
+
+    async def get_routes_for_source(
         self,
         source_id: int,
-    ) -> dict[str, Any] | None:
-        route = await self.routes.find_one(
-            {
-                "sources": source_id,
-                "enabled": True,
-            }
-        )
+        username: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Every enabled route that watches this source.
 
-        if route is not None:
-            # Support routes created before delay_seconds was added.
+        Several routes may share a source (only identical
+        source -> destination pairs are blocked), so all of them run.
+        """
+
+        keys: list[int | str] = [source_id]
+
+        if username:
+            keys += [username, f"@{username}"]
+
+        routes = []
+
+        async for route in self.routes.find(
+            {"sources": {"$in": keys}, "enabled": True}
+        ):
             route.setdefault("delay_seconds", 0)
 
-            # Support routes created before caption settings were added.
             for key, value in CAPTION_DEFAULTS.items():
                 route.setdefault(key, value)
 
-        return route
+            routes.append(route)
+
+        return routes
+
+    async def log_activity(
+        self,
+        route: dict[str, Any],
+        source: int | str,
+        destination: int | str,
+        message_id: int,
+        file_name: str | None,
+        ok: bool,
+        error: str | None = None,
+    ) -> None:
+        now = datetime.now(timezone.utc)
+
+        await self.activity.insert_one(
+            {
+                "route_id": str(route["_id"]),
+                "route_name": route.get("name", ""),
+                "source": source,
+                "destination": destination,
+                "message_id": message_id,
+                "file_name": file_name,
+                "ok": ok,
+                "error": error,
+                "at": now,
+            }
+        )
+
+        update: dict[str, Any] = {
+            "$inc": {"stats.sent" if ok else "stats.failed": 1},
+        }
+
+        if ok:
+            update["$set"] = {"stats.last_sent_at": now}
+        else:
+            update["$set"] = {
+                "stats.last_error": error,
+                "stats.last_error_at": now,
+            }
+
+        await self.routes.update_one({"_id": route["_id"]}, update)
+
+    async def get_activity(self, limit: int = 60) -> list[dict[str, Any]]:
+        events = []
+
+        cursor = self.activity.find().sort("$natural", DESCENDING).limit(limit)
+
+        async for event in cursor:
+            event["_id"] = str(event["_id"])
+            events.append(event)
+
+        return events
 
     async def create_route(
         self,
@@ -197,6 +291,19 @@ class Database:
         )
 
         return result.modified_count > 0
+
+    async def set_enabled(self, route_id: str, enabled: bool) -> bool:
+        result = await self.routes.update_one(
+            {"_id": ObjectId(route_id)},
+            {
+                "$set": {
+                    "enabled": enabled,
+                    "updated_at": datetime.now(timezone.utc),
+                }
+            },
+        )
+
+        return result.matched_count > 0
 
     async def delete_route(
         self,

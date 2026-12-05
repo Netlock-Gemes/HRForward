@@ -2,871 +2,194 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <meta name="theme-color" content="#f7f8fa" />
-
-    <title>Dashboard - Telegram Forwarder</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0f0d" />
+    <title>Routes · HRForward</title>
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon" />
-
-    <link rel="stylesheet" href="/static/style.css" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href="/static/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/static/style.css?v=2" />
   </head>
 
-  <body>
-    <div class="app-shell">
-      <!-- Sidebar -->
-      <aside class="sidebar">
-        <div class="brand">
-          <div class="brand-mark">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M21.5 4.5 18.2 19c-.25 1.03-.84 1.29-1.7.8l-4.65-3.43-2.24 2.16c-.25.25-.46.46-.94.46l.34-4.74 8.63-7.8c.38-.34-.08-.53-.59-.19L6.39 13.04 1.82 11.61c-.99-.31-1.01-.99.2-1.46L19.88 3.1c.84-.31 1.58.19 1.62 1.4Z"
-                fill="currentColor"
-              />
-            </svg>
-          </div>
+  <body data-view="routes">
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M21.5 4.5 18.2 19c-.25 1.03-.84 1.29-1.7.8l-4.65-3.43-2.24 2.16c-.25.25-.46.46-.94.46l.34-4.74 8.63-7.8c.38-.34-.08-.53-.59-.19L6.39 13.04 1.82 11.61c-.99-.31-1.01-.99.2-1.46L19.88 3.1c.84-.31 1.58.19 1.62 1.4Z"/></symbol>
+      <symbol id="i-routes" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="m15 8 4 4-4 4"/><path d="M19 12H9"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+      <symbol id="i-caption" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M14 15h3M7 11h10"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></symbol>
+    </svg>
 
-          <div>
-            <div class="brand-name">Forwarder</div>
-            <div class="brand-subtitle">Telegram Control</div>
-          </div>
+    <div class="shell">
+      <aside class="rail">
+        <div class="brand">
+          <span class="brand-mark"><svg><use href="#i-plane" /></svg></span>
+          <div>HRForward<small>Telegram copier</small></div>
         </div>
 
-        <nav class="sidebar-nav">
-          <div class="nav-label">Workspace</div>
-
-          <a href="/" class="nav-item active">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="3" width="7" height="7" rx="1.5" />
-              <rect x="3" y="14" width="7" height="7" rx="1.5" />
-              <rect x="14" y="14" width="7" height="7" rx="1.5" />
-            </svg>
-            <span>Routes</span>
+        <nav class="rail-nav" aria-label="Main">
+          <a href="/" aria-current="page">
+            <svg class="i"><use href="#i-routes" /></svg>Routes
+            <span class="count" data-count-all></span>
           </a>
         </nav>
 
-        <div class="sidebar-bottom">
-          <div class="system-status">
-            <span class="status-dot"></span>
+        <div class="rail-foot">
+          <div class="account">
+            <span class="pulse" aria-hidden="true"></span>
             <div>
-              <strong>System online</strong>
-              <span>Forwarder is running</span>
+              <strong data-account-name></strong>
+              <span>Listening on Telegram</span>
             </div>
           </div>
-
-          <a href="/logout" class="logout-link">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M9 4H5.8A1.8 1.8 0 0 0 4 5.8v12.4A1.8 1.8 0 0 0 5.8 20H9"
-              />
-              <path d="M14 8l4 4-4 4" />
-              <path d="M18 12H9" />
-            </svg>
-            Sign out
+          <a href="/logout" class="btn btn-ghost" style="justify-content: flex-start">
+            <svg class="i"><use href="#i-out" /></svg>Sign out
           </a>
         </div>
       </aside>
 
-      <!-- Main -->
-      <main class="main-content">
-        <!-- Mobile topbar -->
-        <header class="mobile-header">
-          <div class="brand">
-            <div class="brand-mark">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M21.5 4.5 18.2 19c-.25 1.03-.84 1.29-1.7.8l-4.65-3.43-2.24 2.16c-.25.25-.46.46-.94.46l.34-4.74 8.63-7.8c.38-.34-.08-.53-.59-.19L6.39 13.04 1.82 11.61c-.99-.31-1.01-.99.2-1.46L19.88 3.1c.84-.31 1.58.19 1.62 1.4Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </div>
-
-            <div>
-              <div class="brand-name">Forwarder</div>
-            </div>
-          </div>
-
-          <a href="/logout" class="icon-button" aria-label="Sign out">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M9 4H5.8A1.8 1.8 0 0 0 4 5.8v12.4A1.8 1.8 0 0 0 5.8 20H9"
-              />
-              <path d="M14 8l4 4-4 4" />
-              <path d="M18 12H9" />
-            </svg>
-          </a>
-        </header>
-
-        <div class="page-container">
-          <!-- Page heading -->
-          <section class="page-heading">
-            <div>
-              <div class="eyebrow">
-                <span class="eyebrow-line"></span>
-                Workspace
-              </div>
-
-              <h1>Forwarding routes</h1>
-
-              <p>
-                Manage how messages, videos and files move between your Telegram
-                channels.
-              </p>
-            </div>
-
-            <a href="#add-route" class="primary-button">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 5v14" />
-                <path d="M5 12h14" />
-              </svg>
-              Add route
-            </a>
-          </section>
-
-          <!-- Stats -->
-          {% set total_routes = routes|length %} {% set active_routes =
-          routes|selectattr("enabled")|list|length %} {% set disabled_routes =
-          total_routes - active_routes %}
-
-          <section class="stats-grid">
-            <div class="stat-card">
-              <div class="stat-icon neutral">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11Z"
-                  />
-                  <path d="M8 8h8M8 12h8M8 16h5" />
-                </svg>
-              </div>
-
-              <div>
-                <span class="stat-value">{{ total_routes }}</span>
-                <span class="stat-label">Total routes</span>
-              </div>
-            </div>
-
-            <div class="stat-card">
-              <div class="stat-icon success">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="m5 12 4 4L19 6" />
-                </svg>
-              </div>
-
-              <div>
-                <span class="stat-value">{{ active_routes }}</span>
-                <span class="stat-label">Active routes</span>
-              </div>
-            </div>
-
-            <div class="stat-card">
-              <div class="stat-icon muted-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 6l12 12" />
-                  <path d="M18 6 6 18" />
-                </svg>
-              </div>
-
-              <div>
-                <span class="stat-value">{{ disabled_routes }}</span>
-                <span class="stat-label">Disabled routes</span>
-              </div>
-            </div>
-          </section>
-
-          <!-- Routes -->
-          <section class="content-section">
-            <div class="section-heading">
-              <div>
-                <h2>Your routes</h2>
-                <p>
-                  Each route defines where content comes from and where it
-                  should be forwarded.
-                </p>
-              </div>
-
-              {% if routes %}
-              <span class="route-count">
-                {{ total_routes }} {% if total_routes == 1 %}route{% else
-                %}routes{% endif %}
-              </span>
-              {% endif %}
-            </div>
-
-            {% if routes %}
-
-            <div class="routes-list">
-              {% for route in routes %}
-
-              <article
-                class="route-card {% if not route.enabled %}is-disabled{% endif %}"
-              >
-                <!-- Route header -->
-                <div class="route-card-header">
-                  <div class="route-title-area">
-                    <div class="route-avatar">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path
-                          d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13Z"
-                        />
-                        <path d="m8 12 2.5 2.5L16 9" />
-                      </svg>
-                    </div>
-
-                    <div>
-                      <div class="route-name-row">
-                        <h3>{{ route.name }}</h3>
-
-                        {% if route.enabled %}
-                        <span class="status-badge active">
-                          <span></span>
-                          Active
-                        </span>
-                        {% else %}
-                        <span class="status-badge disabled">
-                          <span></span>
-                          Disabled
-                        </span>
-                        {% endif %}
-                      </div>
-
-                      <p class="route-id">Route ID · {{ route._id }}</p>
-                    </div>
-                  </div>
-
-                  <div class="route-actions">
-                    <form method="post" action="/routes/{{ route._id }}/toggle">
-                      <button
-                        type="submit"
-                        class="small-button secondary-button"
-                      >
-                        {% if route.enabled %} Disable {% else %} Enable {%
-                        endif %}
-                      </button>
-                    </form>
-
-                    <form
-                      method="post"
-                      action="/routes/{{ route._id }}/delete"
-                      onsubmit="return confirm('Delete this route?');"
-                    >
-                      <button
-                        type="submit"
-                        class="small-button danger-button"
-                        aria-label="Delete route"
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M4 7h16" />
-                          <path d="M10 11v6M14 11v6" />
-                          <path d="M6 7l1 13h10l1-13" />
-                          <path d="M9 7V4h6v3" />
-                        </svg>
-                        Delete
-                      </button>
-                    </form>
-                  </div>
-                </div>
-
-                <!-- Route flow -->
-                <div class="route-flow">
-                  <div class="endpoint">
-                    <div class="endpoint-label">
-                      <span class="endpoint-number">01</span>
-                      Sources
-                    </div>
-
-                    <div class="endpoint-box">
-                      {% for source in route.sources %}
-                      <div class="channel-id">
-                        <span class="channel-dot"></span>
-                        <code>{{ source }}</code>
-                      </div>
-                      {% endfor %}
-                    </div>
-                  </div>
-
-                  <div class="flow-arrow">
-                    <span>
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5 12h13" />
-                        <path d="m13 6 6 6-6 6" />
-                      </svg>
-                    </span>
-                  </div>
-
-                  <div class="endpoint">
-                    <div class="endpoint-label">
-                      <span class="endpoint-number">02</span>
-                      Destinations
-                    </div>
-
-                    <div class="endpoint-box">
-                      {% for destination in route.destinations %}
-                      <div class="channel-id">
-                        <span class="channel-dot destination"></span>
-                        <code>{{ destination }}</code>
-                      </div>
-                      {% endfor %}
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Route metadata -->
-                <div class="route-meta">
-                  <div class="meta-item">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <circle cx="12" cy="12" r="8" />
-                      <path d="M12 8v4l2.5 2" />
-                    </svg>
-
-                    <div>
-                      <span>Forward delay</span>
-                      <strong>
-                        {{ route.get("delay_seconds", 0) }} second{% if
-                        route.get("delay_seconds", 0) != 1 %}s{% endif %}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <div class="meta-divider"></div>
-
-                  <div class="meta-item">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M5 12h14" />
-                      <path d="m13 6 6 6-6 6" />
-                    </svg>
-
-                    <div>
-                      <span>Flow</span>
-                      <strong>
-                        {{ route.sources|length }} source{% if
-                        route.sources|length != 1 %}s{% endif %} → {{
-                        route.destinations|length }} destination{% if
-                        route.destinations|length != 1 %}s{% endif %}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Editor -->
-                <details class="route-editor">
-                  <summary>
-                    <span class="edit-summary-left">
-                      <span class="edit-icon">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M12 20h9" />
-                          <path
-                            d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"
-                          />
-                        </svg>
-                      </span>
-                      Edit route
-                    </span>
-
-                    <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
-                  </summary>
-
-                  <div class="editor-content">
-                    <div class="editor-heading">
-                      <div>
-                        <h4>Edit configuration</h4>
-                        <p>
-                          Update this route without changing its current active
-                          state.
-                        </p>
-                      </div>
-                    </div>
-
-                    <form
-                      method="post"
-                      action="/routes/{{ route._id }}/update"
-                      class="route-form"
-                    >
-                      <div class="form-field full-width">
-                        <label for="route-name-{{ route._id }}">
-                          Route name
-                        </label>
-
-                        <input
-                          id="route-name-{{ route._id }}"
-                          type="text"
-                          name="name"
-                          value="{{ route.name }}"
-                          required
-                        />
-                      </div>
-
-                      <div class="form-grid">
-                        <div class="form-field">
-                          <label for="route-sources-{{ route._id }}">
-                            Sources
-                          </label>
-
-                          <input
-                            id="route-sources-{{ route._id }}"
-                            type="text"
-                            name="sources"
-                            value="{{ route.sources | join(', ') }}"
-                            required
-                          />
-
-                          <span class="field-help">
-                            Separate multiple IDs with commas.
-                          </span>
-                        </div>
-
-                        <div class="form-field">
-                          <label for="route-destinations-{{ route._id }}">
-                            Destinations
-                          </label>
-
-                          <input
-                            id="route-destinations-{{ route._id }}"
-                            type="text"
-                            name="destinations"
-                            value="{{ route.destinations | join(', ') }}"
-                            required
-                          />
-
-                          <span class="field-help">
-                            Separate multiple IDs with commas.
-                          </span>
-                        </div>
-                      </div>
-
-                      <div class="form-field delay-field">
-                        <label for="route-delay-{{ route._id }}">
-                          Forward delay
-                        </label>
-
-                        <div class="input-suffix">
-                          <input
-                            id="route-delay-{{ route._id }}"
-                            type="number"
-                            name="delay_seconds"
-                            value="{{ route.get('delay_seconds', 0) }}"
-                            min="0"
-                            step="1"
-                            required
-                          />
-                          <span>seconds</span>
-                        </div>
-
-                        <span class="field-help">
-                          Set to 0 to forward immediately.
-                        </span>
-                      </div>
-
-                      <div class="caption-section">
-                        <div class="form-field full-width">
-                          <label for="route-caption-mode-{{ route._id }}">
-                            Caption
-                          </label>
-
-                          <select
-                            id="route-caption-mode-{{ route._id }}"
-                            name="caption_mode"
-                            data-caption-mode
-                          >
-                            <option
-                              value="original"
-                              {% if route.get('caption_mode', 'original') == 'original' %}selected{% endif %}
-                            >
-                              Original
-                            </option>
-                            <option
-                              value="filename"
-                              {% if route.get('caption_mode', 'original') == 'filename' %}selected{% endif %}
-                            >
-                              Filename
-                            </option>
-                            <option
-                              value="none"
-                              {% if route.get('caption_mode', 'original') == 'none' %}selected{% endif %}
-                            >
-                              None
-                            </option>
-                          </select>
-
-                          <span class="field-help">
-                            Choose what caption is sent with forwarded media.
-                          </span>
-                        </div>
-
-                        <div
-                          class="caption-filename-options"
-                          data-caption-filename-options
-                          {% if route.get('caption_mode', 'original') != 'filename' %}hidden{% endif %}
-                        >
-                          <div class="form-field checkbox-field">
-                            <label for="route-clean-filename-{{ route._id }}">
-                              <input
-                                type="checkbox"
-                                id="route-clean-filename-{{ route._id }}"
-                                name="clean_filename"
-                                {% if route.get('clean_filename', False) %}checked{% endif %}
-                              />
-                              Clean filename
-                            </label>
-
-                            <span class="field-help">
-                              Replace dots/underscores with spaces and tidy
-                              extra spacing.
-                            </span>
-                          </div>
-
-                          <div class="form-field">
-                            <label for="route-remove-text-{{ route._id }}">
-                              Remove text
-                            </label>                 
-                            <div class="remove-text-list" data-remove-text-list>
-                              {% set remove_texts = route.get('remove_texts') %}
-                              {% if remove_texts is none %}
-                                {% set remove_texts = [route.get('remove_text', '')] %}
-                              {% endif %}
-                            
-                              {% for text in remove_texts %}
-                                <div class="remove-text-row">
-                                  <input
-                                    type="text"
-                                    name="remove_texts"
-                                    value="{{ text }}"
-                                    placeholder="e.g. moviesmod"
-                                  />
-                                  <button type="button" class="remove-text-button" data-remove-text>
-                                    −
-                                  </button>
-                                </div>
-                              {% endfor %}
-                              
-                              <button type="button" class="secondary-button" data-add-remove-text>
-                                + Add another
-                              </button>
-                            </div>
-
-                            <span class="field-help">
-                              Case-insensitive text to strip from the
-                              filename.
-                            </span>
-                          </div>
-
-                          <div class="form-field checkbox-field">
-                            <label for="route-keep-extension-{{ route._id }}">
-                              <input
-                                type="checkbox"
-                                id="route-keep-extension-{{ route._id }}"
-                                name="keep_extension"
-                                {% if route.get('keep_extension', False) %}checked{% endif %}
-                              />
-                              Keep file extension
-                            </label>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div class="editor-actions">
-                        <button type="submit" class="primary-button">
-                          Save changes
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                </details>
-              </article>
-
-              {% endfor %}
-            </div>
-
-            {% else %}
-
-            <div class="empty-state">
-              <div class="empty-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"
-                  />
-                  <path d="M8 9h8M8 13h5" />
-                </svg>
-              </div>
-
-              <h3>No routes yet</h3>
-
-              <p>
-                Create your first forwarding route to start moving content
-                between Telegram channels.
-              </p>
-
-              <a href="#add-route" class="primary-button">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 5v14" />
-                  <path d="M5 12h14" />
-                </svg>
-                Create your first route
-              </a>
-            </div>
-
-            {% endif %}
-          </section>
-
-          <!-- Add route -->
-          <section class="create-section" id="add-route">
-            <div class="create-header">
-              <div class="create-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 5v14" />
-                  <path d="M5 12h14" />
-                </svg>
-              </div>
-
-              <div>
-                <div class="eyebrow">Configuration</div>
-
-                <h2>Create forwarding route</h2>
-
-                <p>
-                  Define a source, one or more destinations, and an optional
-                  forwarding delay.
-                </p>
-              </div>
-            </div>
-
-            <form method="post" action="/routes" class="route-form create-form">
-              <div class="form-field full-width">
-                <label for="new-route-name"> Route name </label>
-
-                <input
-                  id="new-route-name"
-                  type="text"
-                  name="name"
-                  placeholder="e.g. Movies"
-                  required
-                />
-
-                <span class="field-help">
-                  Give this route a short, recognizable name.
-                </span>
-              </div>
-
-              <div class="form-grid">
-                <div class="form-field">
-                  <label for="new-route-sources"> Sources </label>
-
-                  <input
-                    id="new-route-sources"
-                    type="text"
-                    name="sources"
-                    placeholder="-1001234567890, -1009876543210"
-                    required
-                  />
-
-                  <span class="field-help">
-                    Telegram channel IDs. Separate multiple IDs with commas.
-                  </span>
-                </div>
-
-                <div class="form-field">
-                  <label for="new-route-destinations"> Destinations </label>
-
-                  <input
-                    id="new-route-destinations"
-                    type="text"
-                    name="destinations"
-                    placeholder="-1005555555555, -1006666666666"
-                    required
-                  />
-
-                  <span class="field-help">
-                    Where matching content should be forwarded.
-                  </span>
-                </div>
-              </div>
-
-              <div class="form-field delay-field">
-                <label for="new-route-delay"> Forward delay </label>
-
-                <div class="input-suffix">
-                  <input
-                    id="new-route-delay"
-                    type="number"
-                    name="delay_seconds"
-                    value="0"
-                    min="0"
-                    step="1"
-                    required
-                  />
-                  <span>seconds</span>
-                </div>
-
-                <span class="field-help">
-                  Set 0 to forward content immediately.
-                </span>
-              </div>
-
-              <div class="caption-section">
-                <div class="form-field full-width">
-                  <label for="new-route-caption-mode"> Caption </label>
-
-                  <select
-                    id="new-route-caption-mode"
-                    name="caption_mode"
-                    data-caption-mode
-                  >
-                    <option value="original" selected>Original</option>
-                    <option value="filename">Filename</option>
-                    <option value="none">None</option>
-                  </select>
-
-                  <span class="field-help">
-                    Choose what caption is sent with forwarded media.
-                  </span>
-                </div>
-
-                <div
-                  class="caption-filename-options"
-                  data-caption-filename-options
-                  hidden
-                >
-                  <div class="form-field checkbox-field">
-                    <label for="new-route-clean-filename">
-                      <input
-                        type="checkbox"
-                        id="new-route-clean-filename"
-                        name="clean_filename"
-                      />
-                      Clean filename
-                    </label>
-
-                    <span class="field-help">
-                      Replace dots/underscores with spaces and tidy extra
-                      spacing.
-                    </span>
-                  </div>
-
-                  <div class="form-field">
-                    <label>Remove text</label>
-                                    
-                    <div class="remove-text-list" data-remove-text-list>
-                      <div class="remove-text-row">
-                        <input
-                          type="text"
-                          name="remove_texts"
-                          placeholder="e.g. moviesmod"
-                        />
-                        <button type="button" class="remove-text-button" data-remove-text>
-                          −
-                        </button>
-                      </div>
-                    
-                      <button type="button" class="secondary-button" data-add-remove-text>
-                        + Add another
-                      </button>
-                    </div>
-                  
-                    <span class="field-help">
-                      Case-insensitive text to strip from the filename.
-                    </span>
-                  </div>
-
-                  <div class="form-field checkbox-field">
-                    <label for="new-route-keep-extension">
-                      <input
-                        type="checkbox"
-                        id="new-route-keep-extension"
-                        name="keep_extension"
-                      />
-                      Keep file extension
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <div class="create-form-footer">
-                <div class="security-note">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M12 3 5 6v5c0 4.5 2.9 8.5 7 10 4.1-1.5 7-5.5 7-10V6l-7-3Z"
-                    />
-                    <path d="m9 12 2 2 4-4" />
-                  </svg>
-
-                  <span> Changes are applied by the forwarding service. </span>
-                </div>
-
-                <button type="submit" class="primary-button">
-                  Create route
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 12h13" />
-                    <path d="m13 6 6 6-6 6" />
-                  </svg>
-                </button>
-              </div>
-            </form>
-          </section>
-
-          <footer class="page-footer">
-            <span>Telegram Forwarder</span>
-            <span class="footer-dot"></span>
-            <span>Control Center</span>
-          </footer>
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark"><svg><use href="#i-plane" /></svg></span>
+          HRForward
         </div>
+        <div class="filter-tabs" role="group" aria-label="View">
+          <button type="button" data-view-btn="routes" aria-pressed="true">Routes</button>
+          <button type="button" data-view-btn="activity" aria-pressed="false">Activity</button>
+        </div>
+        <a href="/logout" class="btn btn-ghost btn-icon" aria-label="Sign out">
+          <svg class="i"><use href="#i-out" /></svg>
+        </a>
+      </header>
+
+      <main class="main">
+        <div class="page-head">
+          <div>
+            <h1>Routes</h1>
+            <p data-summary></p>
+          </div>
+          <button type="button" class="btn btn-primary" data-new-route>
+            <svg class="i"><use href="#i-plus" /></svg>New route <kbd>N</kbd>
+          </button>
+        </div>
+
+        <div class="toolbar" data-toolbar>
+          <label class="search">
+            <span class="sr-only">Filter routes</span>
+            <svg class="i"><use href="#i-search" /></svg>
+            <input type="search" placeholder="Filter by route or channel" data-filter autocomplete="off" />
+          </label>
+          <div class="filter-tabs" role="group" aria-label="Show">
+            <button type="button" data-state-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-state-filter="on" aria-pressed="false">On</button>
+            <button type="button" data-state-filter="off" aria-pressed="false">Off</button>
+          </div>
+        </div>
+
+        <div class="routes" data-routes></div>
       </main>
+
+      <aside class="activity" aria-label="Activity">
+        <div class="activity-head">
+          <span class="pulse" aria-hidden="true"></span>
+          <h2>Activity</h2>
+          <span data-feed-note>Updates every few seconds</span>
+        </div>
+        <ul class="feed" data-feed aria-live="polite"></ul>
+      </aside>
     </div>
 
-    <script>
-      document.querySelectorAll(".route-form").forEach(function (form) {
-        var modeSelect = form.querySelector("[data-caption-mode]");
-        var filenameOptions = form.querySelector(
-          "[data-caption-filename-options]"
-        );
+    <dialog class="drawer" data-drawer aria-labelledby="drawer-title">
+      <form method="dialog" class="drawer-head">
+        <h2 id="drawer-title" data-drawer-title>New route</h2>
+        <button class="btn btn-ghost btn-icon" value="cancel" aria-label="Close">
+          <svg class="i"><use href="#i-x" /></svg>
+        </button>
+      </form>
 
-        if (!modeSelect || !filenameOptions) {
-          return;
-        }
+      <form class="drawer-body" data-route-form id="route-form" novalidate>
+        <div class="field">
+          <label for="f-name">Name</label>
+          <input class="input" id="f-name" name="name" maxlength="80" placeholder="e.g. Movies to archive" autocomplete="off" required />
+        </div>
 
-        var syncCaptionOptions = function () {
-          filenameOptions.hidden = modeSelect.value !== "filename";
-        };
+        <div class="field">
+          <span class="field-label" id="lbl-sources">From</span>
+          <div data-picker="sources" aria-labelledby="lbl-sources"></div>
+          <span class="hint">Channels to watch. New videos and files posted here get copied.</span>
+        </div>
 
-        modeSelect.addEventListener("change", syncCaptionOptions);
-        syncCaptionOptions();
-      });
+        <div class="field">
+          <span class="field-label" id="lbl-destinations">To</span>
+          <div data-picker="destinations" aria-labelledby="lbl-destinations"></div>
+          <span class="hint">Where the copies go. No “Forwarded from” label is added.</span>
+        </div>
 
-      document.querySelectorAll("[data-remove-text-list]").forEach(function (list) {
-        var addButton = list.querySelector("[data-add-remove-text]");
+        <div class="field">
+          <label for="f-delay">Wait before sending</label>
+          <div class="delay-row">
+            <div class="with-suffix">
+              <input class="input" id="f-delay" name="delay_seconds" type="number" min="0" step="1" inputmode="numeric" value="0" />
+              <span>seconds</span>
+            </div>
+            <button type="button" class="quick" data-delay="0">Now</button>
+            <button type="button" class="quick" data-delay="30">30 s</button>
+            <button type="button" class="quick" data-delay="60">1 min</button>
+            <button type="button" class="quick" data-delay="300">5 min</button>
+          </div>
+        </div>
 
-        addButton.addEventListener("click", function () {
-          var row = document.createElement("div");
-          row.className = "remove-text-row";
-          row.innerHTML = `
-            <input type="text" name="remove_texts" placeholder="e.g. moviesmod">
-            <button type="button" class="remove-text-button" data-remove-text>−</button>
-          `;
-          list.insertBefore(row, addButton);
-        });
-      
-        list.addEventListener("click", function (event) {
-          var button = event.target.closest("[data-remove-text]");
-          if (!button) return;
-        
-          var rows = list.querySelectorAll(".remove-text-row");
-        
-          if (rows.length > 1) {
-            button.closest(".remove-text-row").remove();
-          } else {
-            button.closest(".remove-text-row").querySelector("input").value = "";
-          }
-        });
-      });
-    </script>
+        <div class="field">
+          <span class="field-label">Caption</span>
+          <div class="segmented" role="radiogroup" aria-label="Caption">
+            <label><input type="radio" name="caption_mode" value="original" checked /><span>Keep original</span></label>
+            <label><input type="radio" name="caption_mode" value="filename" /><span>File name</span></label>
+            <label><input type="radio" name="caption_mode" value="none" /><span>No caption</span></label>
+          </div>
+        </div>
+
+        <div class="subpanel" data-filename-options hidden>
+          <label class="check">
+            <input type="checkbox" name="clean_filename" />
+            <span>Tidy the name<small>Dots and underscores become spaces.</small></span>
+          </label>
+          <label class="check">
+            <input type="checkbox" name="keep_extension" />
+            <span>Keep the extension<small>Ends with .mkv, .mp4 and so on.</small></span>
+          </label>
+          <div class="field">
+            <label for="f-remove">Remove these words</label>
+            <input class="input" id="f-remove" name="remove_texts" placeholder="e.g. moviesmod, @channel" autocomplete="off" />
+            <span class="hint">Separate with commas. Case doesn’t matter.</span>
+          </div>
+          <div class="preview">
+            <label class="hint" for="f-sample">Try a file name</label>
+            <input id="f-sample" value="MoviesMod.Org_The.Grand.Voyage.2024.1080p.WEB-DL.mkv" spellcheck="false" />
+            <span class="preview-arrow">Caption will be</span>
+            <output data-preview>…</output>
+          </div>
+        </div>
+      </form>
+
+      <div class="drawer-foot">
+        <span class="form-error" data-form-error role="alert"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" form="route-form" class="btn btn-primary" data-save>Save route</button>
+      </div>
+    </dialog>
+
+    <div class="toasts" data-toasts role="status"></div>
+
+    <script id="boot" type="application/json">{{ boot | tojson }}</script>
+    <script src="/static/app.js?v=2" defer></script>
   </body>
 </html>

@@ -25,6 +25,17 @@ requirements.txt
 .env.example
 ```
 
+## Dashboard
+
+Web dashboard (FastAPI, `templates/`, `static/`) to manage routes:
+
+- Pick source and destination channels by name (search your Telegram chats), or paste an ID / @username.
+- Turn routes on/off, edit or duplicate them in a side panel, undo a delete.
+- Live activity feed of copied and failed files, sent counts per route.
+- Caption options with a live preview of the file-name caption.
+
+Every enabled route that watches a source runs, so two routes may share a source.
+
 ## Setup
 
 1. Copy `.env.example` to `.env` and fill in your values:

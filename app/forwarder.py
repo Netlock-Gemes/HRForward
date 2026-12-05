@@ -131,7 +131,9 @@ async def _copy_with_retry(
     message,
     destination_id,
     caption: str | None = None,
-) -> bool:
+) -> tuple[bool, str | None]:
+    last_error: str | None = None
+
     for attempt in range(1, MAX_RETRIES + 1):
         try:
             if caption is None:
@@ -146,7 +148,7 @@ async def _copy_with_retry(
                 destination_id,
             )
 
-            return True
+            return True, None
 
         except FloodWait as e:
             log.warning(
@@ -160,6 +162,8 @@ async def _copy_with_retry(
             await asyncio.sleep(e.value)
 
         except RPCError as e:
+            last_error = str(e)
+
             log.error(
                 "RPC error on attempt %s/%s for message %s -> %s: %s",
                 attempt,
@@ -172,14 +176,14 @@ async def _copy_with_retry(
             if attempt < MAX_RETRIES:
                 await asyncio.sleep(RETRY_BACKOFF_SECONDS * attempt)
 
-        except Exception:
+        except Exception as e:
             log.exception(
                 "Unexpected error copying message %s -> %s",
                 message.id,
                 destination_id,
             )
 
-            return False
+            return False, str(e) or e.__class__.__name__
 
     log.error(
         "Giving up on message %s -> %s after %s attempts",
@@ -188,7 +192,7 @@ async def _copy_with_retry(
         MAX_RETRIES,
     )
 
-    return False
+    return False, last_error or "Gave up after retries"
 
 
 async def _forward_message(
@@ -196,6 +200,7 @@ async def _forward_message(
     destinations,
     delay_seconds: int,
     route,
+    database: Database,
 ) -> None:
     if delay_seconds > 0:
         log.info(
@@ -223,7 +228,29 @@ async def _forward_message(
         return_exceptions=True,
     )
 
-    successful = sum(result is True for result in results)
+    file_name = _get_message_filename(message)
+    successful = 0
+
+    for destination_id, result in zip(destinations, results):
+        if isinstance(result, BaseException):
+            ok, error = False, str(result) or result.__class__.__name__
+        else:
+            ok, error = result
+
+        successful += ok
+
+        try:
+            await database.log_activity(
+                route,
+                message.chat.id,
+                destination_id,
+                message.id,
+                file_name,
+                ok,
+                error,
+            )
+        except Exception:
+            log.exception("Could not record activity")
 
     failed = len(results) - successful
 
@@ -264,34 +291,36 @@ def build_client(
 
         source_id = message.chat.id
 
-        route = await database.get_route_for_source(source_id)
-
-        if route is None:
-            return
-
-        destinations = route["destinations"]
-        delay_seconds = route.get(
-            "delay_seconds",
-            0,
-        )
-
-        log.info(
-            "Message %s from source %s matched route '%s' (delay: %ss)",
-            message.id,
+        routes = await database.get_routes_for_source(
             source_id,
-            route["name"],
-            delay_seconds,
+            message.chat.username,
         )
 
-        # Each incoming message gets its own independent
-        # forwarding task and timer.
-        asyncio.create_task(
-            _forward_message(
-                message,
-                destinations,
-                delay_seconds,
-                route,
+        for route in routes:
+            destinations = route["destinations"]
+            delay_seconds = route.get(
+                "delay_seconds",
+                0,
             )
-        )
+
+            log.info(
+                "Message %s from source %s matched route '%s' (delay: %ss)",
+                message.id,
+                source_id,
+                route["name"],
+                delay_seconds,
+            )
+
+            # Each incoming message gets its own independent
+            # forwarding task and timer.
+            asyncio.create_task(
+                _forward_message(
+                    message,
+                    destinations,
+                    delay_seconds,
+                    route,
+                    database,
+                )
+            )
 
     return app

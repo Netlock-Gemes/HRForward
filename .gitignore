@@ -1,2 +1,4 @@
 .env
 routes.json
+__pycache__/
+.impeccable/
