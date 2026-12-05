@@ -134,7 +134,16 @@
     return `Waits ${sec} s`;
   }
 
-  const CAPTION_TEXT = { original: "Original caption", filename: "File name as caption", none: "No caption" };
+  function captionText(route) {
+    const r = route.caption_rules || { base: "caption" };
+    if (r.base === "none") return "No caption";
+    const edits = [];
+    if (r.remove_texts && r.remove_texts.length && r.base !== "filename") edits.push("remove words");
+    if (r.regex_find) edits.push("pattern");
+    if (r.prefix || r.suffix) edits.push("added text");
+    const head = r.base === "filename" ? "File name as caption" : edits.length ? "Edited caption" : "Original caption";
+    return edits.length ? `${head} · ${edits.join(", ")}` : head;
+  }
 
   // ---------- Routes ----------
 
@@ -199,7 +208,7 @@
               <div class="route-meta">
                 <span class="sent">${sent ? `<b>${sent.toLocaleString()}</b> sent${stats.last_sent_at ? ` · last ${ago(stats.last_sent_at)}` : ""}` : route.enabled ? "Waiting for the first file" : "Paused"}</span>
                 <span class="tag">${icon("clock")}${delayText(route.delay_seconds)}</span>
-                <span class="tag">${icon("caption")}${CAPTION_TEXT[route.caption_mode] || CAPTION_TEXT.original}</span>
+                <span class="tag">${icon("caption")}${esc(captionText(route))}</span>
               </div>
             </div>
             <div class="route-actions">
@@ -494,24 +503,46 @@
       sources: route.sources,
       destinations: route.destinations,
       delay_seconds: route.delay_seconds || 0,
-      caption_mode: route.caption_mode || "original",
-      clean_filename: !!route.clean_filename,
-      remove_texts: route.remove_texts || [],
-      keep_extension: !!route.keep_extension,
+      rules: route.caption_rules || { base: "caption" },
     };
+  }
+
+  // Caption rules <-> form (same fields as the Captions page)
+  function readRules() {
+    return {
+      base: form.querySelector("[name=base]:checked").value,
+      remove_texts: splitTexts(form.remove_texts.value),
+      regex_find: form.regex_find.value,
+      regex_replace: form.regex_replace.value,
+      regex_ignore_case: form.regex_ignore_case.checked,
+      prefix: form.prefix.value,
+      suffix: form.suffix.value,
+      clean_filename: form.clean_filename.checked,
+      keep_extension: form.keep_extension.checked,
+    };
+  }
+
+  function fillRules(r = {}) {
+    const base = form.querySelector(`[name=base][value="${r.base || "caption"}"]`);
+    (base || form.querySelector("[name=base]")).checked = true;
+    form.remove_texts.value = (r.remove_texts || []).join(", ");
+    form.regex_find.value = r.regex_find || "";
+    form.regex_replace.value = r.regex_replace || "";
+    form.regex_ignore_case.checked = r.regex_ignore_case !== false;
+    form.prefix.value = r.prefix || "";
+    form.suffix.value = r.suffix || "";
+    form.clean_filename.checked = r.base === "filename" ? !!r.clean_filename : true;
+    form.keep_extension.checked = !!r.keep_extension;
   }
 
   function openDrawer(route, duplicate = false) {
     state.editing = route && route._id ? route._id : null;
-    const r = route || { name: "", sources: [], destinations: [], delay_seconds: 0, caption_mode: "original" };
+    const r = route || { name: "", sources: [], destinations: [], delay_seconds: 0 };
     $("[data-drawer-title]").textContent = state.editing ? "Edit route" : duplicate ? "Duplicate route" : "New route";
     saveBtn.textContent = state.editing ? "Save changes" : "Create route";
     form.name.value = r.name || "";
     form.delay_seconds.value = r.delay_seconds || 0;
-    form.querySelector(`[name=caption_mode][value="${r.caption_mode || "original"}"]`).checked = true;
-    form.clean_filename.checked = !!r.clean_filename;
-    form.keep_extension.checked = !!r.keep_extension;
-    form.remove_texts.value = (r.remove_texts || []).join(", ");
+    fillRules(r.caption_rules || { base: "caption" });
     sourcesPicker.set(r.sources || []);
     destinationsPicker.set(r.destinations || []);
     formError.textContent = "";
@@ -523,11 +554,12 @@
   }
 
   function syncForm() {
-    const mode = form.querySelector("[name=caption_mode]:checked").value;
-    $("[data-filename-options]").hidden = mode !== "filename";
+    const base = form.querySelector("[name=base]:checked").value;
+    $("[data-rules-panel]", form).hidden = base === "none";
+    $("[data-only-filename]", form).hidden = base !== "filename";
     const d = Number(form.delay_seconds.value) || 0;
     $$("[data-delay]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.delay) === d)));
-    if (mode === "filename") preview();
+    preview();
   }
 
   let previewTimer;
@@ -536,13 +568,17 @@
     previewTimer = setTimeout(async () => {
       try {
         const data = await api("POST", "/api/caption-preview", {
-          filename: $("#f-sample").value || "file.mkv",
-          clean_filename: form.clean_filename.checked,
-          keep_extension: form.keep_extension.checked,
-          remove_texts: splitTexts(form.remove_texts.value),
+          filename: $("#f-sample").value,
+          caption: $("#f-sample-caption").value,
+          rules: readRules(),
         });
-        $("[data-preview]").textContent = data.caption || "(empty)";
-      } catch (_) {}
+        const out = $("[data-preview]");
+        out.textContent = data.caption || "(no caption)";
+        out.classList.toggle("is-same", !data.changed);
+        formError.textContent = "";
+      } catch (err) {
+        formError.textContent = err.message;
+      }
     }, 150);
   }
 
@@ -553,6 +589,14 @@
   $$("[data-delay]").forEach((b) =>
     b.addEventListener("click", () => {
       form.delay_seconds.value = b.dataset.delay;
+      syncForm();
+    })
+  );
+  $$("[data-preset]", form).forEach((b) =>
+    b.addEventListener("click", () => {
+      const cur = form.regex_find.value;
+      const add = b.dataset.preset;
+      if (!cur.split("|").includes(add)) form.regex_find.value = cur ? `${cur}|${add}` : add;
       syncForm();
     })
   );
@@ -574,10 +618,7 @@
       sources: sourcesPicker.values,
       destinations: destinationsPicker.values,
       delay_seconds: Math.max(0, parseInt(form.delay_seconds.value, 10) || 0),
-      caption_mode: form.querySelector("[name=caption_mode]:checked").value,
-      clean_filename: form.clean_filename.checked,
-      keep_extension: form.keep_extension.checked,
-      remove_texts: splitTexts(form.remove_texts.value),
+      rules: readRules(),
     };
     if (!body.name) return fail("Give the route a name.", form.name);
     if (!body.sources.length) return fail("Pick at least one channel under From.", sourcesPicker.input);

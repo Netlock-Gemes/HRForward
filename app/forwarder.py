@@ -1,10 +1,10 @@
 import asyncio
 import logging
-import os
 
 from pyrogram import Client, filters
 from pyrogram.errors import FloodWait, RPCError
 
+from .captions import _get_message_filename, build_caption, route_rules
 from .config import Config
 from .database import Database
 
@@ -15,122 +15,16 @@ MAX_RETRIES = 3
 RETRY_BACKOFF_SECONDS = 5
 
 
-def _get_message_filename(message) -> str | None:
-    if message.document and message.document.file_name:
-        return message.document.file_name
+def _build_caption(message, route):
+    """New caption for a routed message: (text, parse_mode), or None to keep it."""
 
-    if message.video and message.video.file_name:
-        return message.video.file_name
-
-    return None
-
-
-def _strip_text_case_insensitive(text: str, remove_text: str) -> str:
-    if not remove_text:
-        return text
-
-    lower_text = text.lower()
-    lower_remove = remove_text.lower()
-
-    pieces = []
-    start = 0
-    index = lower_text.find(lower_remove, start)
-
-    while index != -1:
-        pieces.append(text[start:index])
-        start = index + len(remove_text)
-        index = lower_text.find(lower_remove, start)
-
-    pieces.append(text[start:])
-
-    return "".join(pieces)
-
-
-def _clean_filename_text(text: str) -> str:
-    # Replace separators with spaces, then collapse/trim whitespace.
-    # Hyphens and other meaningful characters are left untouched.
-    cleaned = text.replace(".", " ").replace("_", " ")
-    return " ".join(cleaned.split())
-
-
-def _strip_extension(text: str, original_extension: str) -> str:
-    if not original_extension:
-        return text
-
-    extension_no_dot = original_extension[1:]
-    lower_text = text.lower()
-
-    if extension_no_dot and lower_text.endswith(extension_no_dot.lower()):
-        # Cleaning may have already turned the leading "." into a space
-        # (or removed it), so match on the extension text itself and trim
-        # any leftover separator.
-        text = text[: len(text) - len(extension_no_dot)]
-
-        return text.rstrip(" .")
-
-    if lower_text.endswith(original_extension.lower()):
-        return text[: len(text) - len(original_extension)]
-
-    return text
-
-
-def _build_filename_caption(filename: str, route) -> str:
-    remove_texts = route.get("remove_texts")
-    if remove_texts is None:
-        remove_texts = [route.get("remove_text", "")]
-
-    remove_texts = [text for text in remove_texts if text]
-    clean_filename = route.get("clean_filename", False)
-    keep_extension = route.get("keep_extension", False)
-
-    stem, extension = os.path.splitext(filename)
-
-    for remove_text in remove_texts:
-        stem = _strip_text_case_insensitive(stem, remove_text)
-
-    if clean_filename:
-        stem = _clean_filename_text(stem)
-
-    if keep_extension:
-        return f"{stem.strip()}{extension}"
-
-    return stem.strip()
-
-
-def _build_caption(
-    message,
-    route,
-) -> str | None:
-    """Return the caption to send with the copied media.
-
-    Returns ``None`` when the original caption should be preserved
-    (i.e. no ``caption`` argument should be passed to ``message.copy``),
-    keeping the existing behavior untouched for that case.
-    """
-
-    caption_mode = route.get("caption_mode", "original")
-
-    if caption_mode == "none":
-        return ""
-
-    if caption_mode == "filename":
-        filename = _get_message_filename(message)
-
-        if not filename:
-            # No filename to build a caption from; fall back to the
-            # existing behavior instead of sending an empty caption.
-            return None
-
-        return _build_filename_caption(filename, route)
-
-    # "original" (and any unrecognized/legacy value) keeps existing behavior.
-    return None
+    return build_caption(message, route_rules(route))
 
 
 async def _copy_with_retry(
     message,
     destination_id,
-    caption: str | None = None,
+    caption: tuple | None = None,
 ) -> tuple[bool, str | None]:
     last_error: str | None = None
 
@@ -139,7 +33,12 @@ async def _copy_with_retry(
             if caption is None:
                 await message.copy(destination_id)
             else:
-                await message.copy(destination_id, caption=caption)
+                text, parse_mode = caption
+                await message.copy(
+                    destination_id,
+                    caption=text,
+                    parse_mode=parse_mode,
+                )
 
             log.info(
                 "Copied message %s from %s -> %s",

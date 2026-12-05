@@ -68,7 +68,7 @@
     <title>{{ {"routes": "Routes", "copy": "Copy range", "captions": "Captions"}[page] }} · HRForward</title>
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon" />
     <link rel="preload" href="/static/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/static/style.css?v=3" />
+    <link rel="stylesheet" href="/static/style.css?v=4" />
   </head>
 
   <body data-view="routes" data-page="{{ page }}">
@@ -294,35 +294,13 @@
           </div>
         </div>
 
-        <div class="field">
-          <span class="field-label">Caption</span>
-          <div class="segmented" role="radiogroup" aria-label="Caption">
-            <label><input type="radio" name="caption_mode" value="original" checked /><span>Keep original</span></label>
-            <label><input type="radio" name="caption_mode" value="filename" /><span>File name</span></label>
-            <label><input type="radio" name="caption_mode" value="none" /><span>No caption</span></label>
-          </div>
-        </div>
-
-        <div class="subpanel" data-filename-options hidden>
-          <label class="check">
-            <input type="checkbox" name="clean_filename" />
-            <span>Tidy the name<small>Dots and underscores become spaces.</small></span>
-          </label>
-          <label class="check">
-            <input type="checkbox" name="keep_extension" />
-            <span>Keep the extension<small>Ends with .mkv, .mp4 and so on.</small></span>
-          </label>
-          <div class="field">
-            <label for="f-remove">Remove these words</label>
-            <input class="input" id="f-remove" name="remove_texts" placeholder="e.g. moviesmod, @channel" autocomplete="off" />
-            <span class="hint">Separate with commas. Case doesn’t matter.</span>
-          </div>
-          <div class="preview">
-            <label class="hint" for="f-sample">Try a file name</label>
-            <input id="f-sample" value="MoviesMod.Org_The.Grand.Voyage.2024.1080p.WEB-DL.mkv" spellcheck="false" />
-            <span class="preview-arrow">Caption will be</span>
-            <output data-preview>…</output>
-          </div>
+        {{ rules_block("route", "Keep original", "No caption") }}
+        <div class="preview" data-route-preview>
+          <span class="hint">Try it on an example</span>
+          <input id="f-sample" aria-label="Example file name" value="MoviesMod.Org_The.Grand.Voyage.2024.1080p.WEB-DL.mkv" spellcheck="false" />
+          <input id="f-sample-caption" aria-label="Example caption" value="The Grand Voyage (2024) 1080p @moviesmod https://t.me/moviesmod" spellcheck="false" />
+          <span class="preview-arrow">Forwarded caption will be</span>
+          <output data-preview>…</output>
         </div>
       </form>
 
@@ -342,7 +320,7 @@
     <div class="toasts" data-toasts role="status"></div>
 
     <script id="boot" type="application/json">{{ boot | tojson }}</script>
-    <script src="/static/app.js?v=3" defer></script>
-    {% if page != "routes" %}<script src="/static/tools.js?v=3" defer></script>{% endif %}
+    <script src="/static/app.js?v=4" defer></script>
+    {% if page != "routes" %}<script src="/static/tools.js?v=4" defer></script>{% endif %}
   </body>
 </html>

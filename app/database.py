@@ -230,6 +230,7 @@ class Database:
         clean_filename: bool = CAPTION_DEFAULTS["clean_filename"],
         remove_texts: list[str] = CAPTION_DEFAULTS["remove_texts"],
         keep_extension: bool = CAPTION_DEFAULTS["keep_extension"],
+        caption_rules: dict[str, Any] | None = None,
     ) -> str:
         now = datetime.now(timezone.utc)
 
@@ -246,6 +247,7 @@ class Database:
             "clean_filename": clean_filename,
             "remove_texts": remove_texts,
             "keep_extension": keep_extension,
+            "caption_rules": caption_rules,
             "enabled": True,
             "created_at": now,
             "updated_at": now,
@@ -267,6 +269,7 @@ class Database:
         clean_filename: bool = CAPTION_DEFAULTS["clean_filename"],
         remove_texts: list[str] = CAPTION_DEFAULTS["remove_texts"],
         keep_extension: bool = CAPTION_DEFAULTS["keep_extension"],
+        caption_rules: dict[str, Any] | None = None,
     ) -> bool:
         result = await self.routes.update_one(
             {"_id": ObjectId(route_id)},
@@ -285,6 +288,7 @@ class Database:
                     "clean_filename": clean_filename,
                     "remove_texts": remove_texts,
                     "keep_extension": keep_extension,
+                    "caption_rules": caption_rules,
                     "updated_at": datetime.now(timezone.utc),
                 }
             },

@@ -13,15 +13,93 @@ import html
 import re
 from typing import Any
 
+import os
+
 from pyrogram.enums import ParseMode
 
-from .forwarder import (
-    _build_filename_caption,
-    _get_message_filename,
-    _strip_text_case_insensitive,
-)
-
 CAPTION_LIMIT = 1024
+
+
+def _get_message_filename(message) -> str | None:
+    if message.document and message.document.file_name:
+        return message.document.file_name
+
+    if message.video and message.video.file_name:
+        return message.video.file_name
+
+    return None
+
+
+def _strip_text_case_insensitive(text: str, remove_text: str) -> str:
+    if not remove_text:
+        return text
+
+    lower_text = text.lower()
+    lower_remove = remove_text.lower()
+
+    pieces = []
+    start = 0
+    index = lower_text.find(lower_remove, start)
+
+    while index != -1:
+        pieces.append(text[start:index])
+        start = index + len(remove_text)
+        index = lower_text.find(lower_remove, start)
+
+    pieces.append(text[start:])
+
+    return "".join(pieces)
+
+
+def _clean_filename_text(text: str) -> str:
+    # Replace separators with spaces, then collapse/trim whitespace.
+    # Hyphens and other meaningful characters are left untouched.
+    cleaned = text.replace(".", " ").replace("_", " ")
+    return " ".join(cleaned.split())
+
+
+def _strip_extension(text: str, original_extension: str) -> str:
+    if not original_extension:
+        return text
+
+    extension_no_dot = original_extension[1:]
+    lower_text = text.lower()
+
+    if extension_no_dot and lower_text.endswith(extension_no_dot.lower()):
+        # Cleaning may have already turned the leading "." into a space
+        # (or removed it), so match on the extension text itself and trim
+        # any leftover separator.
+        text = text[: len(text) - len(extension_no_dot)]
+
+        return text.rstrip(" .")
+
+    if lower_text.endswith(original_extension.lower()):
+        return text[: len(text) - len(original_extension)]
+
+    return text
+
+
+def _build_filename_caption(filename: str, route) -> str:
+    remove_texts = route.get("remove_texts")
+    if remove_texts is None:
+        remove_texts = [route.get("remove_text", "")]
+
+    remove_texts = [text for text in remove_texts if text]
+    clean_filename = route.get("clean_filename", False)
+    keep_extension = route.get("keep_extension", False)
+
+    stem, extension = os.path.splitext(filename)
+
+    for remove_text in remove_texts:
+        stem = _strip_text_case_insensitive(stem, remove_text)
+
+    if clean_filename:
+        stem = _clean_filename_text(stem)
+
+    if keep_extension:
+        return f"{stem.strip()}{extension}"
+
+    return stem.strip()
 
 
 class RuleError(ValueError):
@@ -53,6 +131,30 @@ def normalize_rules(raw: dict[str, Any]) -> dict[str, Any]:
             raise RuleError(f"The pattern doesn't work: {e}") from e
 
     return rules
+
+
+_MODE_TO_BASE = {"original": "caption", "filename": "filename", "none": "none"}
+BASE_TO_MODE = {base: mode for mode, base in _MODE_TO_BASE.items()}
+
+
+def route_rules(route: dict[str, Any]) -> dict[str, Any]:
+    """Caption rules of a route. Routes saved before full rules existed
+    only had caption_mode + filename options; remove_texts then only
+    applied to file names, so it is dropped for the other modes."""
+
+    if route.get("caption_rules"):
+        return normalize_rules(route["caption_rules"])
+
+    base = _MODE_TO_BASE.get(route.get("caption_mode", "original"), "caption")
+
+    return normalize_rules(
+        {
+            "base": base,
+            "remove_texts": route.get("remove_texts") or [] if base == "filename" else [],
+            "clean_filename": route.get("clean_filename", False),
+            "keep_extension": route.get("keep_extension", False),
+        }
+    )
 
 
 def rules_change_anything(rules: dict[str, Any]) -> bool:

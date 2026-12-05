@@ -2099,3 +2099,8 @@ kbd {
     transition-duration: 1ms !important;
   }
 }
+
+.preview output.is-same {
+  color: var(--text-3);
+  font-weight: 500;
+}

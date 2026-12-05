@@ -7,38 +7,25 @@ from pydantic import BaseModel, Field
 from pymongo.errors import DuplicateKeyError
 
 from .auth import authenticate, is_authenticated, logout, require_auth
-from .captions import RuleError, normalize_rules, rules_change_anything
+from types import SimpleNamespace
+
+from pyrogram.types.messages_and_media.message import Str
+
+from .captions import (
+    BASE_TO_MODE,
+    RuleError,
+    normalize_rules,
+    preview_text,
+    route_rules,
+    rules_change_anything,
+)
 from .chats import ChatDirectory
 from .config import Config
 from .database import CAPTION_DEFAULTS, Database
-from .forwarder import _build_filename_caption
 from .jobs import JobError, JobRunner
 from .links import LinkError
 
 VALID_CAPTION_MODES = {"original", "filename", "none"}
-
-
-class RouteIn(BaseModel):
-    name: str = Field(min_length=1, max_length=80)
-    sources: list[int | str]
-    destinations: list[int | str]
-    delay_seconds: int = 0
-    caption_mode: str = CAPTION_DEFAULTS["caption_mode"]
-    clean_filename: bool = False
-    remove_texts: list[str] = []
-    keep_extension: bool = False
-
-
-class PreviewIn(BaseModel):
-    filename: str
-    clean_filename: bool = False
-    remove_texts: list[str] = []
-    keep_extension: bool = False
-
-
-class RangeIn(BaseModel):
-    first: str
-    last: str
 
 
 class CaptionRulesIn(BaseModel):
@@ -51,6 +38,29 @@ class CaptionRulesIn(BaseModel):
     suffix: str = ""
     clean_filename: bool = False
     keep_extension: bool = False
+
+
+class RouteIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    sources: list[int | str]
+    destinations: list[int | str]
+    delay_seconds: int = 0
+    caption_mode: str = CAPTION_DEFAULTS["caption_mode"]
+    clean_filename: bool = False
+    remove_texts: list[str] = []
+    keep_extension: bool = False
+    rules: CaptionRulesIn | None = None
+
+
+class PreviewIn(BaseModel):
+    filename: str = ""
+    caption: str = ""
+    rules: CaptionRulesIn
+
+
+class RangeIn(BaseModel):
+    first: str
+    last: str
 
 
 class CopyJobIn(RangeIn):
@@ -89,6 +99,7 @@ def _route_out(route: dict[str, Any]) -> dict[str, Any]:
     route = dict(route)
     route.pop("source_destination_pairs", None)
     route.setdefault("stats", {})
+    route["caption_rules"] = route_rules(route)
 
     return _jsonable(route)
 
@@ -108,20 +119,32 @@ def _clean(body: RouteIn) -> dict[str, Any] | str:
     if overlap:
         return "A chat cannot be both a source and a destination."
 
-    caption_mode = (body.caption_mode or "").strip().lower()
+    if body.rules is not None:
+        try:
+            rules = normalize_rules(body.rules.model_dump())
+        except RuleError as e:
+            return str(e)
+    else:
+        rules = route_rules(
+            {
+                "caption_mode": body.caption_mode,
+                "clean_filename": body.clean_filename,
+                "remove_texts": body.remove_texts,
+                "keep_extension": body.keep_extension,
+            }
+        )
 
-    if caption_mode not in VALID_CAPTION_MODES:
-        caption_mode = CAPTION_DEFAULTS["caption_mode"]
-
+    # Old fields are kept in step so an older build still reads the route.
     return {
         "name": body.name.strip(),
         "sources": sources,
         "destinations": destinations,
         "delay_seconds": max(0, body.delay_seconds),
-        "caption_mode": caption_mode,
-        "clean_filename": body.clean_filename,
-        "remove_texts": [text.strip() for text in body.remove_texts if text.strip()],
-        "keep_extension": body.keep_extension,
+        "caption_mode": BASE_TO_MODE[rules["base"]],
+        "clean_filename": rules["clean_filename"],
+        "remove_texts": rules["remove_texts"],
+        "keep_extension": rules["keep_extension"],
+        "caption_rules": rules,
     }
 
 
@@ -336,16 +359,20 @@ def create_router(
         if denied := guard(request):
             return denied
 
-        return {
-            "caption": _build_filename_caption(
-                body.filename,
-                {
-                    "clean_filename": body.clean_filename,
-                    "remove_texts": body.remove_texts,
-                    "keep_extension": body.keep_extension,
-                },
-            )
-        }
+        try:
+            rules = normalize_rules(body.rules.model_dump())
+        except RuleError as e:
+            return _error(str(e))
+
+        message = SimpleNamespace(
+            media=True,
+            caption=Str(body.caption).init([]) if body.caption else None,
+            document=SimpleNamespace(file_name=body.filename or None),
+            video=None,
+        )
+        after = preview_text(message, rules)
+
+        return {"changed": after is not None, "caption": after if after is not None else body.caption}
 
     # ---------- Jobs: copy a range / edit captions ----------
 

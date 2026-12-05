@@ -36,7 +36,7 @@ Web dashboard (FastAPI, `templates/`, `static/`) to manage routes:
 
 Two tools that don't need a route:
 
-- **Copy range** (`/copy`): paste the first and last message link of a chat; every message between them is copied (albums stay together) to the channels you pick, with the same caption options.
+- **Copy range** (`/copy`): paste the first and last message link of a chat; every message between them is copied (albums stay together) to the channels you pick, with the same caption options as the Captions page (routes use them too).
 - **Captions** (`/captions`): change captions on posts already in a channel you admin (file name as caption, remove words, regex find/replace, add text before/after). Preview first; old captions are saved so the whole change can be undone.
 
 Both run as background jobs (MongoDB `jobs`, `caption_backups`) with pause, resume and cancel. A job running during a restart shows as "Stopped by restart" and can be resumed.
