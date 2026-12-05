@@ -11,6 +11,7 @@ from .chats import ChatDirectory
 from .config import Config
 from .database import Database
 from .forwarder import build_client
+from .jobs import JobRunner
 from .logger import setup_logging
 from .web import create_router
 
@@ -44,6 +45,10 @@ async def run() -> None:
         me.id,
     )
 
+    chat_directory = ChatDirectory(telegram_app)
+    job_runner = JobRunner(telegram_app, database, chat_directory)
+    await job_runner.startup()
+
     web_app = FastAPI(
         title="HRForward",
     )
@@ -68,7 +73,7 @@ async def run() -> None:
         create_router(
             config,
             database,
-            ChatDirectory(telegram_app),
+            chat_directory,
             {
                 "name": " ".join(
                     part for part in (me.first_name, me.last_name) if part
@@ -76,6 +81,7 @@ async def run() -> None:
                 "username": me.username,
                 "id": me.id,
             },
+            job_runner,
         )
     )
 
@@ -118,6 +124,7 @@ async def run() -> None:
 
     await web_task
 
+    await job_runner.shutdown()
     await telegram_app.stop()
     await database.close()
 

@@ -1,16 +1,77 @@
+{% macro rules_block(key, keep_label, none_label) %}
+        <div class="field">
+          <span class="field-label">Caption</span>
+          <div class="segmented" role="radiogroup" aria-label="Caption">
+            <label><input type="radio" name="base" value="caption" checked /><span>{{ keep_label }}</span></label>
+            <label><input type="radio" name="base" value="filename" /><span>File name</span></label>
+            <label><input type="radio" name="base" value="none" /><span>{{ none_label }}</span></label>
+          </div>
+        </div>
+        <div class="subpanel" data-rules-panel>
+          <div class="check-row" data-only-filename>
+            <label class="check"><input type="checkbox" name="clean_filename" checked /><span>Tidy the name<small>Dots and underscores become spaces.</small></span></label>
+            <label class="check"><input type="checkbox" name="keep_extension" /><span>Keep the extension<small>.mkv, .mp4 …</small></span></label>
+          </div>
+          <div class="field">
+            <label for="{{ key }}-remove">Remove words</label>
+            <input class="input" id="{{ key }}-remove" name="remove_texts" placeholder="e.g. moviesmod, Join us" autocomplete="off" />
+            <span class="hint">Separate with commas. Case doesn’t matter.</span>
+          </div>
+          <div class="field">
+            <label for="{{ key }}-find">Find pattern <span class="muted">(regex)</span></label>
+            <div class="pair">
+              <input class="input mono-input" id="{{ key }}-find" name="regex_find" placeholder="e.g. @\w+" autocomplete="off" spellcheck="false" />
+              <input class="input" name="regex_replace" placeholder="Replace with (empty = delete)" aria-label="Replace with" autocomplete="off" />
+            </div>
+            <div class="presets">
+              <span class="hint">Quick:</span>
+              <button type="button" class="quick" data-preset="@[\w_]+">@mentions</button>
+              <button type="button" class="quick" data-preset="(https?://|t\.me/)\S+">Links</button>
+              <button type="button" class="quick" data-preset="#\w+">#hashtags</button>
+              <button type="button" class="quick" data-preset="\[[^\]]*\]">[brackets]</button>
+              <label class="check small"><input type="checkbox" name="regex_ignore_case" checked /><span>Ignore case</span></label>
+            </div>
+          </div>
+          <div class="pair">
+            <div class="field">
+              <label for="{{ key }}-prefix">Add before</label>
+              <textarea class="input area" id="{{ key }}-prefix" name="prefix" rows="2" placeholder="e.g. 🎬 "></textarea>
+            </div>
+            <div class="field">
+              <label for="{{ key }}-suffix">Add after</label>
+              <textarea class="input area" id="{{ key }}-suffix" name="suffix" rows="2" placeholder="e.g. (new line) @MyChannel"></textarea>
+            </div>
+          </div>
+          <span class="hint">Spaces and new lines in “Add before/after” are kept, so start “Add after” with Enter to put it on its own line. Bold and links stay when you only add text.</span>
+        </div>
+{% endmacro %}
+
+{% macro range_fields(key) %}
+        <div class="pair">
+          <div class="field">
+            <label for="{{ key }}-first">First message link</label>
+            <input class="input" id="{{ key }}-first" name="first" placeholder="https://t.me/c/1234567890/45" autocomplete="off" spellcheck="false" inputmode="url" />
+          </div>
+          <div class="field">
+            <label for="{{ key }}-last">Last message link</label>
+            <input class="input" id="{{ key }}-last" name="last" placeholder="https://t.me/c/1234567890/120" autocomplete="off" spellcheck="false" inputmode="url" />
+          </div>
+        </div>
+        <div class="range-info" data-range-info hidden></div>
+{% endmacro %}
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0f0d" />
-    <title>Routes · HRForward</title>
+    <title>{{ {"routes": "Routes", "copy": "Copy range", "captions": "Captions"}[page] }} · HRForward</title>
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon" />
     <link rel="preload" href="/static/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/static/style.css?v=2" />
+    <link rel="stylesheet" href="/static/style.css?v=3" />
   </head>
 
-  <body data-view="routes">
+  <body data-view="routes" data-page="{{ page }}">
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M21.5 4.5 18.2 19c-.25 1.03-.84 1.29-1.7.8l-4.65-3.43-2.24 2.16c-.25.25-.46.46-.94.46l.34-4.74 8.63-7.8c.38-.34-.08-.53-.59-.19L6.39 13.04 1.82 11.61c-.99-.31-1.01-.99.2-1.46L19.88 3.1c.84-.31 1.58.19 1.62 1.4Z"/></symbol>
       <symbol id="i-routes" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></symbol>
@@ -26,6 +87,12 @@
       <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
       <symbol id="i-caption" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M14 15h3M7 11h10"/></symbol>
+      <symbol id="i-range" viewBox="0 0 24 24"><path d="M4 6h10M4 12h16M4 18h10"/><path d="m17 15 3 3-3 3"/></symbol>
+      <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 5 12 7-12 7Z"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
       <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></symbol>
     </svg>
 
@@ -37,9 +104,15 @@
         </div>
 
         <nav class="rail-nav" aria-label="Main">
-          <a href="/" aria-current="page">
+          <a href="/" {% if page == "routes" %}aria-current="page"{% endif %}>
             <svg class="i"><use href="#i-routes" /></svg>Routes
             <span class="count" data-count-all></span>
+          </a>
+          <a href="/copy" {% if page == "copy" %}aria-current="page"{% endif %}>
+            <svg class="i"><use href="#i-range" /></svg>Copy range
+          </a>
+          <a href="/captions" {% if page == "captions" %}aria-current="page"{% endif %}>
+            <svg class="i"><use href="#i-text" /></svg>Captions
           </a>
         </nav>
 
@@ -62,16 +135,19 @@
           <span class="brand-mark"><svg><use href="#i-plane" /></svg></span>
           HRForward
         </div>
+        {% if page == "routes" %}
         <div class="filter-tabs" role="group" aria-label="View">
           <button type="button" data-view-btn="routes" aria-pressed="true">Routes</button>
           <button type="button" data-view-btn="activity" aria-pressed="false">Activity</button>
         </div>
+        {% endif %}
         <a href="/logout" class="btn btn-ghost btn-icon" aria-label="Sign out">
           <svg class="i"><use href="#i-out" /></svg>
         </a>
       </header>
 
       <main class="main">
+        {% if page == "routes" %}
         <div class="page-head">
           <div>
             <h1>Routes</h1>
@@ -96,8 +172,69 @@
         </div>
 
         <div class="routes" data-routes></div>
+
+        {% elif page == "copy" %}
+        <div class="page-head">
+          <div>
+            <h1>Copy range</h1>
+            <p>Paste the first and last message links. Everything in between gets copied, oldest first.</p>
+          </div>
+        </div>
+
+        <form class="panel tool-form" data-tool-form="copy" novalidate>
+          {{ range_fields("copy") }}
+          <div class="field">
+            <span class="field-label" id="lbl-copy-to">To</span>
+            <div data-tool-picker aria-labelledby="lbl-copy-to"></div>
+          </div>
+          <div class="field">
+            <span class="field-label">What to copy</span>
+            <div class="segmented" role="radiogroup" aria-label="What to copy">
+              <label><input type="radio" name="only_files" value="0" checked /><span>Everything</span></label>
+              <label><input type="radio" name="only_files" value="1" /><span>Only videos &amp; files</span></label>
+            </div>
+          </div>
+          {{ rules_block("copy", "Keep original", "No caption") }}
+          <div class="field">
+            <label for="copy-gap">Wait between messages</label>
+            <div class="delay-row">
+              <div class="with-suffix">
+                <input class="input" id="copy-gap" name="gap_seconds" type="number" min="0.5" max="60" step="0.5" value="2" inputmode="decimal" />
+                <span>seconds</span>
+              </div>
+              <span class="hint">2 s is safe. Faster makes Telegram pause you more often.</span>
+            </div>
+          </div>
+          <div class="samples" data-samples hidden></div>
+          <div class="form-foot">
+            <span class="form-error" data-tool-error role="alert"></span>
+            <button type="button" class="btn" data-preview-btn><svg class="i"><use href="#i-eye" /></svg>Preview captions</button>
+            <button type="submit" class="btn btn-primary" data-start-btn>Start copying</button>
+          </div>
+        </form>
+
+        {% else %}
+        <div class="page-head">
+          <div>
+            <h1>Captions</h1>
+            <p>Change captions on posts already in a channel you admin. Old captions are saved, so you can undo.</p>
+          </div>
+        </div>
+
+        <form class="panel tool-form" data-tool-form="captions" novalidate>
+          {{ range_fields("cap") }}
+          {{ rules_block("cap", "Edit current caption", "Remove caption") }}
+          <div class="samples" data-samples hidden></div>
+          <div class="form-foot">
+            <span class="form-error" data-tool-error role="alert"></span>
+            <button type="button" class="btn" data-preview-btn><svg class="i"><use href="#i-eye" /></svg>Preview</button>
+            <button type="submit" class="btn btn-primary" data-start-btn disabled>Change captions</button>
+          </div>
+        </form>
+        {% endif %}
       </main>
 
+      {% if page == "routes" %}
       <aside class="activity" aria-label="Activity">
         <div class="activity-head">
           <span class="pulse" aria-hidden="true"></span>
@@ -106,6 +243,15 @@
         </div>
         <ul class="feed" data-feed aria-live="polite"></ul>
       </aside>
+      {% else %}
+      <aside class="activity jobs-aside" aria-label="Jobs">
+        <div class="activity-head">
+          <h2>{{ "Copy jobs" if page == "copy" else "Caption jobs" }}</h2>
+          <span>Keeps running if you close this page</span>
+        </div>
+        <ul class="feed" data-jobs></ul>
+      </aside>
+      {% endif %}
     </div>
 
     <dialog class="drawer" data-drawer aria-labelledby="drawer-title">
@@ -187,9 +333,16 @@
       </div>
     </dialog>
 
+    <nav class="bottom-nav" aria-label="Main">
+      <a href="/" {% if page == "routes" %}aria-current="page"{% endif %}><svg class="i"><use href="#i-routes" /></svg>Routes</a>
+      <a href="/copy" {% if page == "copy" %}aria-current="page"{% endif %}><svg class="i"><use href="#i-range" /></svg>Copy range</a>
+      <a href="/captions" {% if page == "captions" %}aria-current="page"{% endif %}><svg class="i"><use href="#i-text" /></svg>Captions</a>
+    </nav>
+
     <div class="toasts" data-toasts role="status"></div>
 
     <script id="boot" type="application/json">{{ boot | tojson }}</script>
-    <script src="/static/app.js?v=2" defer></script>
+    <script src="/static/app.js?v=3" defer></script>
+    {% if page != "routes" %}<script src="/static/tools.js?v=3" defer></script>{% endif %}
   </body>
 </html>

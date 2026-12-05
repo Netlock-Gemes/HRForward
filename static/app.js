@@ -157,6 +157,7 @@
 
   function renderRoutes() {
     const list = $("[data-routes]");
+    if (!list) return;
     const on = state.routes.filter((r) => r.enabled).length;
     const off = state.routes.length - on;
 
@@ -277,7 +278,7 @@
     }
   });
 
-  $("[data-filter]").addEventListener("input", (e) => {
+  $("[data-filter]")?.addEventListener("input", (e) => {
     state.filter = e.target.value;
     renderRoutes();
   });
@@ -603,6 +604,7 @@
 
   function renderFeed(freshIds = new Set()) {
     const feed = $("[data-feed]");
+    if (!feed) return;
     if (!state.events.length) {
       feed.innerHTML = `<li class="feed-empty">Nothing copied yet. When a new video or file lands in a From channel, it shows up here.</li>`;
       return;
@@ -677,7 +679,7 @@
   );
 
   document.addEventListener("keydown", (e) => {
-    if (e.key.toLowerCase() === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && !drawer.open && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+    if (boot.page === "routes" && e.key.toLowerCase() === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && !drawer.open && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
       e.preventDefault();
       openDrawer(null);
     }
@@ -685,9 +687,12 @@
 
   $("[data-account-name]").textContent = boot.account.name || "Telegram account";
 
+  window.HR = { $, $$, api, toast, esc, icon, avatar, chatLabel, chatInfo, state, Picker, pickers, ago, clock, boot };
+
   renderRoutes();
   renderFeed();
   loadChats();
+  if (boot.page !== "routes") return;
   if (location.hash === "#new") {
     history.replaceState(null, "", location.pathname);
     openDrawer(null);

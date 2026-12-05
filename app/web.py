@@ -7,10 +7,13 @@ from pydantic import BaseModel, Field
 from pymongo.errors import DuplicateKeyError
 
 from .auth import authenticate, is_authenticated, logout, require_auth
+from .captions import RuleError, normalize_rules, rules_change_anything
 from .chats import ChatDirectory
 from .config import Config
 from .database import CAPTION_DEFAULTS, Database
 from .forwarder import _build_filename_caption
+from .jobs import JobError, JobRunner
+from .links import LinkError
 
 VALID_CAPTION_MODES = {"original", "filename", "none"}
 
@@ -31,6 +34,34 @@ class PreviewIn(BaseModel):
     clean_filename: bool = False
     remove_texts: list[str] = []
     keep_extension: bool = False
+
+
+class RangeIn(BaseModel):
+    first: str
+    last: str
+
+
+class CaptionRulesIn(BaseModel):
+    base: str = "caption"
+    remove_texts: list[str] = []
+    regex_find: str = ""
+    regex_replace: str = ""
+    regex_ignore_case: bool = True
+    prefix: str = ""
+    suffix: str = ""
+    clean_filename: bool = False
+    keep_extension: bool = False
+
+
+class CopyJobIn(RangeIn):
+    destinations: list[int | str]
+    only_files: bool = False
+    gap_seconds: float = 2
+    rules: CaptionRulesIn = CaptionRulesIn()
+
+
+class CaptionJobIn(RangeIn):
+    rules: CaptionRulesIn
 
 
 def _error(message: str, status: int = 400) -> JSONResponse:
@@ -99,6 +130,7 @@ def create_router(
     database: Database,
     chats: ChatDirectory,
     account: dict[str, Any],
+    jobs: JobRunner,
 ) -> APIRouter:
     router = APIRouter()
 
@@ -137,25 +169,38 @@ def create_router(
             status_code=401,
         )
 
-    @router.get("/", response_class=HTMLResponse)
-    async def dashboard(request: Request):
+    async def _page(request: Request, page: str):
         redirect = require_auth(request)
 
         if redirect:
             return redirect
 
-        routes = await database.get_routes()
+        routes = await database.get_routes() if page == "routes" else []
 
         return request.app.state.templates.TemplateResponse(
             request=request,
             name="dashboard.html",
             context={
+                "page": page,
                 "boot": {
+                    "page": page,
                     "routes": [_route_out(route) for route in routes],
                     "account": account,
                 },
             },
         )
+
+    @router.get("/", response_class=HTMLResponse)
+    async def dashboard(request: Request):
+        return await _page(request, "routes")
+
+    @router.get("/copy", response_class=HTMLResponse)
+    async def copy_page(request: Request):
+        return await _page(request, "copy")
+
+    @router.get("/captions", response_class=HTMLResponse)
+    async def captions_page(request: Request):
+        return await _page(request, "captions")
 
     @router.get("/logout")
     async def logout_route(request: Request):
@@ -302,7 +347,154 @@ def create_router(
             )
         }
 
+    # ---------- Jobs: copy a range / edit captions ----------
+
+    async def _resolve(body: RangeIn) -> dict[str, Any]:
+        try:
+            return await jobs.resolve_range(body.first, body.last)
+        except (LinkError, JobError) as e:
+            raise _Fail(str(e))
+
+    def _rules(raw: CaptionRulesIn) -> dict[str, Any]:
+        try:
+            return normalize_rules(raw.model_dump())
+        except RuleError as e:
+            raise _Fail(str(e))
+
+    @router.post("/api/range")
+    async def api_range(request: Request, body: RangeIn, edit: bool = False):
+        if denied := guard(request):
+            return denied
+
+        try:
+            info = await _resolve(body)
+            info["can_edit"] = None
+
+            if edit:
+                try:
+                    await jobs.check_can_edit(info["chat_id"])
+                    info["can_edit"] = True
+                except JobError as e:
+                    info["can_edit"] = False
+                    info["edit_error"] = str(e)
+
+            return {"range": info}
+        except _Fail as e:
+            return _error(str(e))
+
+    @router.post("/api/range/preview")
+    async def api_range_preview(request: Request, body: CaptionJobIn):
+        if denied := guard(request):
+            return denied
+
+        try:
+            info = await _resolve(body)
+            samples = await jobs.preview(info, _rules(body.rules))
+        except _Fail as e:
+            return _error(str(e))
+        except Exception as e:
+            return _error(f"Could not read messages: {e}", 502)
+
+        return {"range": info, "samples": samples}
+
+    @router.post("/api/jobs/copy")
+    async def api_copy_job(request: Request, body: CopyJobIn):
+        if denied := guard(request):
+            return denied
+
+        destinations = _parse_chat_ids(body.destinations)
+
+        if not destinations:
+            return _error("Pick at least one channel under To.")
+
+        try:
+            info = await _resolve(body)
+            rules = _rules(body.rules)
+        except _Fail as e:
+            return _error(str(e))
+
+        if info["chat_id"] in destinations:
+            return _error("The chat you copy from can't also be a destination.")
+
+        job_id = await jobs.create(
+            "copy",
+            {
+                **info,
+                "total": info["count"],
+                "destinations": destinations,
+                "only_files": body.only_files,
+                "gap_seconds": min(max(body.gap_seconds, 0.5), 60),
+                "rules": rules,
+            },
+        )
+
+        return {"job": _jsonable(await jobs.get(job_id))}
+
+    @router.post("/api/jobs/caption")
+    async def api_caption_job(request: Request, body: CaptionJobIn):
+        if denied := guard(request):
+            return denied
+
+        try:
+            info = await _resolve(body)
+            rules = _rules(body.rules)
+        except _Fail as e:
+            return _error(str(e))
+
+        if not rules_change_anything(rules):
+            return _error("Nothing would change. Pick a new caption source or add a change.")
+
+        try:
+            await jobs.check_can_edit(info["chat_id"])
+        except JobError as e:
+            return _error(str(e))
+
+        job_id = await jobs.create(
+            "caption",
+            {**info, "total": info["count"], "gap_seconds": 1, "rules": rules},
+        )
+
+        return {"job": _jsonable(await jobs.get(job_id))}
+
+    @router.get("/api/jobs")
+    async def api_jobs(request: Request, kind: str | None = None):
+        if denied := guard(request):
+            return denied
+
+        return {"jobs": _jsonable(await jobs.list(kind))}
+
+    @router.post("/api/jobs/{job_id}/{action}")
+    async def api_job_action(request: Request, job_id: str, action: str):
+        if denied := guard(request):
+            return denied
+
+        if await jobs.get(job_id) is None:
+            return _error("This job no longer exists.", 404)
+
+        try:
+            if action == "pause":
+                await jobs.pause(job_id)
+            elif action == "resume":
+                await jobs.resume(job_id)
+            elif action == "cancel":
+                await jobs.cancel(job_id)
+            elif action == "hide":
+                await jobs.hide(job_id)
+            elif action == "undo":
+                new_id = await jobs.undo(job_id)
+                return {"job": _jsonable(await jobs.get(new_id))}
+            else:
+                return _error("Unknown action.", 404)
+        except JobError as e:
+            return _error(str(e))
+
+        return {"job": _jsonable(await jobs.get(job_id))}
+
     return router
+
+
+class _Fail(Exception):
+    pass
 
 
 def _parse_chat_ids(values: list[int | str]) -> list[int | str]:
